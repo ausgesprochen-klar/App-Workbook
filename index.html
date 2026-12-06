@@ -44,7 +44,11 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 .roles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .role{padding:18px;text-align:left;display:flex;flex-direction:column;gap:4px}
 .role[aria-pressed="true"]{border:2px solid var(--mokka)}
+.rolehint{background:var(--mokka);color:var(--paper);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-weight:600;line-height:1.45}
+.card.pick{outline:3px solid var(--mokka);outline-offset:2px}
 .swatch{width:28px;height:28px;border-radius:6px;border:1px solid var(--line)}
+[hidden]{display:none!important}
+#exercise,.card{scroll-margin-top:64px}
 .list{display:flex;flex-direction:column;gap:8px}
 .ex{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--paper);text-align:left;width:100%}
 .ex[aria-current="true"]{border:2px solid var(--mokka)}
@@ -125,6 +129,7 @@ textarea::placeholder,input::placeholder{color:var(--muted);opacity:.75;font-sty
   <section class="card">
     <h3>Wer bist du?</h3>
     <p class="muted">Wählt jeder eine Rolle. Ihr habt dieselben Übungen, nur getrennt ausgefüllt.</p>
+    <p id="roleHint" class="rolehint" hidden></p>
     <div class="roles">
       <button class="role" id="roleA" aria-pressed="false"><span class="swatch" style="background:#E3D3BD"></span><strong>Partner A</strong><small class="muted">Workbook Beige</small></button>
       <button class="role" id="roleB" aria-pressed="false"><span class="swatch" style="background:#8A6A55"></span><strong>Partner B</strong><small class="muted">Workbook Braun</small></button>
@@ -606,7 +611,9 @@ function msg(t){const box=$("cmp");box.replaceChildren();box.append(el("p","mute
 /* ================= Rollen, Installation, Export ================= */
 function renderRoles(){["A","B"].forEach(r=>$("role"+r).setAttribute("aria-pressed",state.role===r?"true":"false"));
   $("myCode").textContent=state.role?myCode():"Wähle zuerst oben deine Rolle.";}
-["A","B"].forEach(r=>$("role"+r).onclick=()=>{state.role=r;persist();renderRoles();renderPair();watchPartner();renderExercise();renderSort5();if($("exList").hidden)setTimeout(()=>$("exercise").scrollIntoView({block:"start",behavior:"smooth"}),150);});
+function askRole(n){const h=$("roleHint");h.textContent="Wähle zuerst, ob du Partner A oder Partner B bist. Danach geht es direkt weiter zu Übung "+n+".";h.hidden=false;
+  const c=h.closest(".card");c.classList.add("pick");setTimeout(()=>c.scrollIntoView({block:"start",behavior:"smooth"}),60);}
+["A","B"].forEach(r=>$("role"+r).onclick=()=>{$("roleHint").hidden=true;$("roleHint").closest(".card").classList.remove("pick");state.role=r;persist();renderRoles();renderPair();watchPartner();renderExercise();renderSort5();if($("exList").hidden)setTimeout(()=>$("exercise").scrollIntoView({block:"start",behavior:"smooth"}),150);});
 (function installHint(){const ua=navigator.userAgent;const ios=/iphone|ipad|ipod/i.test(ua),and=/android/i.test(ua);const L=$("installSteps");
   const st=ios?["Öffne die Seite in Safari.","Tippe unten auf das Teilen-Symbol (Quadrat mit Pfeil).","Wähle „Zum Home-Bildschirm“ und bestätige mit „Hinzufügen“."]
     :and?["Öffne die Seite in Chrome.","Tippe oben rechts auf die drei Punkte.","Wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“."]
@@ -694,7 +701,8 @@ $("evalBtn").onclick=async()=>{
 
 function fromHash(scroll){const m=(location.hash||"").match(/^#uebung-(\d{1,2})$/);const n=m?+m[1]:0;
   if(n>=1&&n<=14){state.cur=n;try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}renderList();renderExercise();$("cmp").replaceChildren();
-    if(scroll)setTimeout(()=>$("exercise").scrollIntoView({block:"start"}),60);return true;}return false;}
+    if(!state.role){$("exList").hidden=true;$("showList").hidden=false;askRole(n);}
+    else if(scroll)setTimeout(()=>$("exercise").scrollIntoView({block:"start"}),60);return true;}return false;}
 window.addEventListener("hashchange",()=>fromHash(true));
 renderRoles();renderList();renderExercise();renderPair();
 if(fromHash(false)){$("exList").hidden=true;$("showList").hidden=false;if(state.role)setTimeout(()=>$("exercise").scrollIntoView({block:"start"}),350);}
